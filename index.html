@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON SURVIVOR: SUPREMO OVERDRIVE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00ea;
+            --neon-green: #00ff66;
+            --neon-yellow: #fff200;
+            --neon-purple: #bc00ff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        body, html { 
+            width: 100%; height: 100%; background-color: #000; 
+            overflow: hidden; font-family: 'Orbitron', sans-serif; 
+            user-select: none; touch-action: none; color: #fff;
+        }
+        
+        canvas { display: block; width: 100vw; height: 100vh; image-rendering: -webkit-optimize-contrast; }
+
+        .screen {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(0, 10, 20, 0.98) 0%, #000 100%);
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; z-index: 2000; text-align: center; padding: 15px;
+            backdrop-filter: blur(15px); transition: 0.3s ease;
+        }
+
+        .glitch-title {
+            font-size: clamp(28px, 8vw, 60px);
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 4px 0 var(--neon-pink), -4px 0 var(--neon-blue);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .manual-card {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(0, 242, 255, 0.3);
+            padding: 10px 12px; border-radius: 12px; max-width: 500px; width: 100%;
+            margin: 8px 0; text-align: left; font-size: 10.5px; line-height: 1.3;
+        }
+        .manual-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+        .manual-icon { flex-shrink: 0; }
+
+        .btn-main {
+            background: transparent; border: 3px solid var(--neon-blue);
+            color: var(--neon-blue); padding: 12px 30px; font-size: 18px; font-weight: 900;
+            cursor: pointer; transition: 0.2s; text-transform: uppercase;
+            letter-spacing: 2px; border-radius: 10px; margin: 8px;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2); width: 80%; max-width: 350px;
+        }
+        .btn-main:hover { background: var(--neon-blue); color: #000; box-shadow: 0 0 30px var(--neon-blue); transform: scale(1.05); }
+
+        #hud {
+            position: absolute; top: 20px; width: 100%;
+            display: flex; justify-content: space-between; padding: 0 20px;
+            pointer-events: none; z-index: 100;
+        }
+        .hud-stat {
+            background: rgba(0, 0, 0, 0.7); border-left: 4px solid var(--neon-blue);
+            padding: 8px 12px; border-radius: 4px; backdrop-filter: blur(5px);
+        }
+
+        #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3000; }
+
+        #mute-btn {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            width: 52px;
+            height: 52px;
+            z-index: 9999;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            display: none;
+        }
+        #mute-btn canvas {
+            width: 52px;
+            height: 52px;
+            display: block;
+        }
+        #nick-screen input {
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 900;
+            text-align: center;
+            letter-spacing: 4px;
+            width: 100%;
+            max-width: 320px;
+            padding: 10px 0;
+            outline: none;
+            background: rgba(0,242,255,0.05);
+            border-radius: 6px 6px 0 0;
+            caret-color: var(--neon-blue);
+            text-transform: uppercase;
+        }
+        #nick-screen input::placeholder { color: rgba(0,242,255,0.3); }
+
+        @keyframes pulseSpecial {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .special-btn-anim {
+            animation: pulseSpecial 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="flash"></div>
+    <button id="mute-btn" onclick="toggleMute()" title="Mute/Desmute"></button>
+
+    <div id="start-screen" class="screen">
+        <h1 class="glitch-title">NEON SURVIVOR</h1>
+        <div style="color: var(--neon-yellow); margin-bottom: 8px; font-weight: 700;">
+            MELHOR QI: <span id="best-score-ui">0</span> | CRÉDITOS: 💰 <span id="coins-ui">0</span>
+        </div>
+        <div id="nick-badge" style="color:var(--neon-blue); font-size:11px; margin-bottom:12px; letter-spacing:1px; cursor:pointer;" onclick="trocarNick()" title="Clique para mudar o nick"></div>
+        <button class="btn-main" onclick="ignite()">INICIAR JOGO</button>
+        <button class="btn-main" style="border-color:var(--neon-pink); color:var(--neon-pink); font-size:14px" onclick="abrirLoja()">ARSENAL DE NÚCLEOS</button>
+        <button class="btn-main" style="border-color:var(--neon-yellow); color:var(--neon-yellow); font-size:14px" onclick="abrirRanking()">🏆 RANKING GLOBAL</button>
+        
+        <div class="manual-card">
+            <div style="text-align: center; color: var(--neon-blue); font-weight: bold; margin-bottom: 8px;">GUIA DE COMBATE & ESPECIAIS</div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-blackhole" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#bc00ff">A SINGULARIDADE:</b> Especial! Suga todos os inimigos para o centro por 10s e gera Energia 2X que pode ser coletada.</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-phantom" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:hsl(280, 100%, 60%)">FANTASMA DE NEON:</b> Especial! Intangível por 10s. Atravesse os Glitches para hackeá-los!</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-coin" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#fff200">ENERGIA:</b> Bola amarela — colete para ganhar pontos e carregar Especial.</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-enemy" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#ff3333">GLITCH:</b> Bola vermelha inimiga — encoste e seu núcleo é destruído!</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-freeze" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#00f2ff">GELO:</b> Congela todos os inimigos por 5s, transformando-os em neve.</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-shield" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#bc00ff">ESCUDO:</b> Escudo orbitante por 10s — destrua inimigos no toque.</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-swarm" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#00ff66">SHURIKENS:</b> Lança 10 lâminas autônomas que caçam inimigos.</span>
+            </div>
+            <div class="manual-item">
+                <canvas class="manual-icon" id="icon-bomb" width="32" height="32" style="width:32px;height:32px"></canvas>
+                <span><b style="color:#fff">BOMBA:</b> Elimina instantaneamente TODOS os inimigos na tela.</span>
+            </div>
+            <div style="text-align: center; color: var(--neon-yellow); font-size: 11px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.2);">
+                ⚡ <b>ATIVAÇÃO DO ESPECIAL:</b> Clique com o mouse na tela, aperte <b>ESPAÇO</b> ou clique no botão.
+            </div>
+        </div>
+    </div>
+
+    <div id="death-screen" class="screen" style="display: none; overflow-y:auto;">
+        <h1 style="color: var(--neon-pink); font-size: 35px; text-transform: uppercase; flex-shrink:0;">Core Rompido</h1>
+        <div id="final-stats" style="margin: 10px 0; font-size: 18px; color: #fff; width:100%; max-width:860px;"></div>
+        <button class="btn-main" onclick="startGame()" style="flex-shrink:0;">TENTAR NOVAMENTE</button>
+        <button class="btn-main" style="border-color:var(--neon-pink); color:var(--neon-pink); font-size:14px; flex-shrink:0;" onclick="abrirLoja()">ARSENAL (💰 <span id="death-coins-ui">0</span>)</button>
+        <button class="btn-main" style="border-color:var(--neon-yellow); color:var(--neon-yellow); font-size:14px; flex-shrink:0;" onclick="voltarMenu(); setTimeout(abrirRanking, 50)">🏆 VER RANKING</button>
+        <button class="btn-main" style="border-color:#25d366; color:#25d366; font-size:14px; flex-shrink:0;" onclick="desafiar()">DESAFIAR AMIGO 📱</button>
+        <button class="btn-main" style="border-color:#fff; color:#fff; font-size:12px; flex-shrink:0;" onclick="voltarMenu()">VOLTAR AO MENU</button>
+    </div>
+
+    <div id="shop-screen" class="screen" style="display: none;">
+        <h1 class="glitch-title" style="font-size: 30px;">ARSENAL</h1>
+        <p style="color:#aaa; font-size:10px; margin-bottom:10px; letter-spacing:1px;">ESCOLHA SEU NÚCLEO — CADA UM TEM HABILIDADE ÚNICA</p>
+        <div id="skin-grid" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-height:55vh; overflow-y:auto;"></div>
+        <button class="btn-main" style="margin-top:20px; font-size:12px" onclick="voltarMenu()">VOLTAR</button>
+    </div>
+
+    <div id="ranking-screen" class="screen" style="display: none;">
+        <h1 class="glitch-title" style="font-size: 26px;">🏆 RANKING GLOBAL</h1>
+        <p style="color:#aaa; font-size:10px; margin-bottom:10px; letter-spacing:1px;">AS MELHORES PONTUAÇÕES DE TODOS OS JOGADORES</p>
+        <div id="ranking-list" style="width:100%; max-width:460px; max-height:55vh; overflow-y:auto;"></div>
+        <button class="btn-main" style="margin-top:16px; font-size:12px" onclick="voltarMenu()">VOLTAR</button>
+    </div>
+
+    <div id="hud" style="display: none;">
+        <div class="hud-stat">
+            <div id="score-val" style="font-size: 28px; font-weight: 900;">0</div>
+            <div id="combo-ui" style="font-size: 11px; color: var(--neon-yellow); font-weight: bold;">COMBO X0</div>
+        </div>
+        <div class="hud-stat" style="border-left-color: var(--neon-pink); text-align: right;">
+            <div id="iq-val" style="font-size: 18px; color: var(--neon-pink); font-weight: 900;">QI 80</div>
+            <div id="sector-name" style="font-size: 9px; letter-spacing: 1px;">SETOR: 01</div>
+        </div>
+    </div>
+    
+    <!-- SPECIAL CONTAINER -->
+    <div id="special-container" style="position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); width: 85%; max-width: 400px; text-align: center; z-index: 100; display: none; pointer-events: none;">
+        <div id="special-text" style="font-size: 13px; font-weight: 900; margin-bottom: 6px; letter-spacing: 2px; color: #fff; text-shadow: 0 0 8px rgba(255,255,255,0.8);">ESPECIAL: 0%</div>
+        <div style="width: 100%; height: 16px; background: rgba(0, 0, 0, 0.8); border: 2px solid #555; border-radius: 8px; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.5);">
+            <div id="special-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #bc00ff, #00f2ff); transition: width 0.3s ease;"></div>
+        </div>
+        <button id="special-btn" class="special-btn-anim" onclick="activateSpecial()" style="display: none; pointer-events: auto; margin-top: 15px; background: rgba(0, 0, 0, 0.9); border: 2px solid #fff; color: #fff; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 900; padding: 14px 20px; cursor: pointer; border-radius: 8px; box-shadow: 0 0 15px #fff; text-transform: uppercase; width: 100%; transition: 0.2s;">
+            ATIVAR ESPECIAL (ESPAÇO OU CLIQUE)
+        </button>
+    </div>
+
+    <!-- NICKNAME SCREEN -->
+    <div id="nick-screen" class="screen" style="display: none;">
+        <h1 class="glitch-title" style="font-size: clamp(22px,6vw,46px); margin-bottom: 6px;">IDENTIFICAÇÃO</h1>
+        <p style="color:#aaa; font-size:11px; letter-spacing:2px; margin-bottom:28px;">ESCOLHA SEU CODINOME PARA O RANKING GLOBAL</p>
+
+        <div style="position:relative; margin-bottom: 8px;">
+            <input id="nick-input" type="text" maxlength="16" placeholder="SEU NICK AQUI"
+                oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_\- ]/g,'')"
+                onkeydown="if(event.key==='Enter') confirmarNick()" />
+        </div>
+        <p style="color:#444; font-size:9px; letter-spacing:1px; margin-bottom:24px;">MÁX. 16 CARACTERES — LETRAS, NÚMEROS, _ e -</p>
+
+        <button class="btn-main" onclick="confirmarNick()">⚡ CONFIRMAR E JOGAR</button>
+
+        <div id="nick-preview" style="margin-top:20px; font-size:11px; color:#555; letter-spacing:1px; min-height:16px;"></div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const bgMusic = new Audio('gamemusicplay.mp3');
+        bgMusic.loop = true;
+        bgMusic.volume = 0.3;
+
+        let audioCtx, w, h, dpr, player, loopId;
+        let enemies = [], coins =[], powerups =[], particles = [], scenarioParticles =[], drones =[], phantomAllies =[];
+        let score = 0, combo = 0, comboTimer = 0, frames = 0, gameActive = false;
+        let freezeTimer = 0, shieldTimer = 0;
+        let comboPopups =[];
+        
+        let specialEnergy = 0, specialReady = false, currentSpecialType = '';
+        let blackHoleTimer = 0, phantomTimer = 0;
+        let specialToggle = false;
+        
+        const COMBO_MAX_TIME = 180;
+
+        const COMBO_MSGS =[
+            { min:  3, text: 'BOM!',        color: '#fff200', size: 28 },
+            { min:  6, text: 'ÓTIMO!',       color: '#00f2ff', size: 32 },
+            { min: 10, text: 'PERFEITO!',    color: '#00ff66', size: 36 },
+            { min: 15, text: 'INCRÍVEL!',    color: '#ff00ea', size: 40 },
+            { min: 20, text: 'ESPETACULAR!', color: '#bc00ff', size: 44 },
+            { min: 30, text: 'ÉPICO!!',      color: '#ff6600', size: 48 },
+            { min: 40, text: 'LENDÁRIO!!!',  color: '#ff0055', size: 54 },
+            { min: 60, text: '⚡ SUPREMO ⚡', color: '#ffffff', size: 60 },
+        ];
+
+        let bestScore = parseInt(localStorage.getItem('ns_best')) || 0;
+        let totalCoins = parseInt(localStorage.getItem('ns_coins')) || 0;
+        let skinAtiva = parseInt(localStorage.getItem('ns_skin')) || 0;
+        let unlocks = JSON.parse(localStorage.getItem('ns_unlocks')) || [0];
+
+        const dadosSkins =[
+            { nome: 'NÚCLEO-01', cor: '#00f2ff', preco: 0 },
+            { nome: 'PLASMA-X', cor: '#ff00ea', preco: 800 },
+            { nome: 'VÓRTICE', cor: '#bc00ff', preco: 2000 },
+            { nome: 'OVERCLOCK', cor: '#00ff66', preco: 4500 }
+        ];
+
+        function resize() {
+            w = window.innerWidth; h = window.innerHeight;
+            dpr = window.devicePixelRatio || 1;
+            canvas.width = w * dpr; canvas.height = h * dpr;
+            ctx.scale(dpr, dpr);
+            initScenario();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function initScenario() {
+            scenarioParticles =[];
+            for(let i=0; i<60; i++) {
+                scenarioParticles.push({
+                    x: Math.random()*w, y: Math.random()*h,
+                    s: Math.random()*2+1, v: Math.random()*1.5+0.5, o: Math.random()
+                });
+            }
+        }
+
+        const input = { x: w / 2, y: h / 2 };
+        window.addEventListener('pointermove', e => { input.x = e.clientX; input.y = e.clientY; });
+        
+        // Ativa especial via CLIQUE ou TOQUE na tela
+        window.addEventListener('pointerdown', e => {
+            if(e.target.tagName === 'BUTTON' || e.target.closest('button')) return; // Previne ativar ao clicar em botões
+            if(specialReady && gameActive) {
+                activateSpecial();
+            }
+        });
+
+        // Ativa especial via barra de ESPAÇO
+        window.addEventListener('keydown', e => {
+            if(e.code === 'Space' && specialReady && gameActive) {
+                activateSpecial();
+            }
+        });
+
+        function playSFX(freq, type = 'sine', duration = 0.1, vol = 0.5) {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function varColor(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+        function spawnComboPopup(comboCount) {
+            let msg = null;
+            for (let i = COMBO_MSGS.length - 1; i >= 0; i--) {
+                if (comboCount >= COMBO_MSGS[i].min) { msg = COMBO_MSGS[i]; break; }
+            }
+            if (!msg) return;
+
+            const exactMatch = COMBO_MSGS.some(m => m.min === comboCount);
+            if (!exactMatch && comboCount < 60) return;
+            if (comboCount >= 60 && comboCount % 10 !== 0) return;
+
+            comboPopups.push({
+                text: msg.text,
+                color: msg.color,
+                size: msg.size,
+                x: w / 2 + (Math.random() - 0.5) * 120,
+                y: h / 2 - 60 + (Math.random() - 0.5) * 60,
+                vy: -2.2,
+                life: 90,
+                maxLife: 90,
+                scale: 0.1,
+            });
+        }
+
+        function drawComboPopups() {
+            comboPopups.forEach((p, i) => {
+                p.life--;
+                p.y += p.vy;
+                p.vy *= 0.96;
+                if (p.life > p.maxLife * 0.7) {
+                    p.scale = Math.min(1.15, p.scale + 0.15);
+                } else if (p.life > p.maxLife * 0.4) {
+                    p.scale = 1.0;
+                } else {
+                    p.scale *= 0.97;
+                }
+                const alpha = p.life < 30 ? p.life / 30 : 1;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(p.x, p.y);
+                ctx.scale(p.scale, p.scale);
+                ctx.font = `900 ${p.size}px 'Orbitron', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = p.color;
+                ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+                ctx.lineWidth = 5;
+                ctx.strokeText(p.text, 0, 0);
+
+                ctx.fillStyle = p.color;
+                ctx.fillText(p.text, 0, 0);
+
+                ctx.shadowBlur = 35;
+                ctx.globalAlpha = alpha * 0.4;
+                ctx.fillText(p.text, 0, 0);
+
+                ctx.restore();
+
+                if (p.life <= 0) comboPopups.splice(i, 1);
+            });
+        }
+
+        function iconShuriken(cx, x, y, r, color, angle) {
+            cx.save(); cx.translate(x, y); cx.rotate(angle);
+            cx.shadowBlur = 18; cx.shadowColor = color;
+            cx.fillStyle = '#E0E0E0'; cx.beginPath();
+            for (let i = 0; i < 4; i++) {
+                cx.rotate(Math.PI / 2);
+                cx.moveTo(0, 0); cx.lineTo(r * 0.38, -r * 0.38); cx.lineTo(r, -r * 0.18);
+                cx.lineTo(r * 0.18, 0); cx.lineTo(r, r * 0.18); cx.lineTo(r * 0.38, r * 0.38);
+            }
+            cx.closePath(); cx.fill();
+
+            const grad = cx.createLinearGradient(-r, -r, r, r);
+            grad.addColorStop(0, 'rgba(255,255,255,0.9)'); grad.addColorStop(1, 'rgba(100,100,100,0.3)');
+            cx.fillStyle = grad; cx.beginPath();
+            for (let i = 0; i < 4; i++) {
+                cx.rotate(Math.PI / 2);
+                cx.moveTo(r * 0.18, 0); cx.lineTo(r, -r * 0.18); cx.lineTo(r * 0.78, -r * 0.13); cx.lineTo(r * 0.13, 0);
+            }
+            cx.closePath(); cx.fill();
+
+            cx.shadowBlur = 0; cx.fillStyle = '#222';
+            cx.beginPath(); cx.arc(0, 0, r * 0.32, 0, Math.PI * 2); cx.fill();
+            cx.shadowBlur = 10; cx.shadowColor = color; cx.fillStyle = color;
+            cx.beginPath(); cx.arc(0, 0, r * 0.2, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+        }
+
+        function iconShield(cx, x, y, size, color) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 22; cx.shadowColor = color;
+            const grad = cx.createRadialGradient(-size * 0.3, -size * 0.6, 0, 0, 0, size * 1.6);
+            grad.addColorStop(0, '#FFFFFF'); grad.addColorStop(0.4, '#BBBBBB'); grad.addColorStop(1, '#444444');
+            cx.fillStyle = grad; cx.beginPath(); cx.moveTo(0, -size * 1.2);
+            cx.bezierCurveTo(size * 1.1, -size, size * 1.1, -size * 0.2, size * 0.9, size * 0.3);
+            cx.bezierCurveTo(size * 0.6, size * 0.9, size * 0.25, size * 1.15, 0, size * 1.3);
+            cx.bezierCurveTo(-size * 0.25, size * 1.15, -size * 0.6, size * 0.9, -size * 0.9, size * 0.3);
+            cx.bezierCurveTo(-size * 1.1, -size * 0.2, -size * 1.1, -size, 0, -size * 1.2);
+            cx.closePath(); cx.fill();
+
+            cx.shadowBlur = 12; cx.shadowColor = color; cx.fillStyle = color; cx.beginPath();
+            cx.moveTo(0, -size * 0.55); cx.lineTo(size * 0.48, 0); cx.lineTo(0, size * 0.55); cx.lineTo(-size * 0.48, 0);
+            cx.closePath(); cx.fill();
+            cx.fillStyle = 'rgba(255,255,255,0.35)'; cx.beginPath();
+            cx.ellipse(-size * 0.25, -size * 0.5, size * 0.22, size * 0.38, -0.5, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+        }
+
+        function iconBomb(cx, x, y, r, frameRef) {
+            cx.save(); cx.translate(x, y);
+            const grad = cx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r * 1.3);
+            grad.addColorStop(0, '#777'); grad.addColorStop(0.5, '#1a1a1a'); grad.addColorStop(1, '#000');
+            cx.fillStyle = grad; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = 'rgba(255,255,255,0.28)'; cx.beginPath();
+            cx.ellipse(-r * 0.28, -r * 0.28, r * 0.42, r * 0.28, -0.7, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = '#8B6914'; cx.lineWidth = r * 0.15; cx.lineCap = 'round'; cx.beginPath();
+            cx.moveTo(r * 0.5, -r * 0.7); cx.bezierCurveTo(r * 0.9, -r * 1.2, r * 1.3, -r * 0.8, r * 0.9, -r * 0.4); cx.stroke();
+            const blink = (frameRef % 20 < 10); cx.shadowBlur = 20; cx.shadowColor = blink ? '#ff4400' : '#ffcc00';
+            cx.fillStyle = blink ? '#ff4400' : '#ffcc00'; cx.beginPath(); cx.arc(r * 0.88, -r * 0.38, r * 0.18, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = 'rgba(255,255,255,0.8)'; cx.beginPath(); cx.arc(r * 0.88, -r * 0.38, r * 0.07, 0, Math.PI * 2); cx.fill();
+            cx.shadowBlur = 0; cx.restore();
+        }
+
+        function iconFreeze(cx, x, y, r, color, frameRef) {
+            cx.save(); cx.translate(x, y); cx.rotate(frameRef * 0.012); cx.shadowBlur = 22; cx.shadowColor = color;
+            for (let i = 0; i < 6; i++) {
+                cx.rotate(Math.PI / 3);
+                const g = cx.createLinearGradient(0, 0, 0, -r);
+                g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.5, color); g.addColorStop(1, 'rgba(0,150,200,0.6)');
+                cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(r * 0.42, -r * 0.18);
+                cx.lineTo(r * 0.12, -r * 0.55); cx.lineTo(0, -r); cx.lineTo(-r * 0.12, -r * 0.55);
+                cx.lineTo(-r * 0.42, -r * 0.18); cx.closePath(); cx.fill();
+                cx.fillStyle = 'rgba(255,255,255,0.4)'; cx.beginPath(); cx.moveTo(0, -r * 0.2);
+                cx.lineTo(r * 0.12, -r * 0.55); cx.lineTo(0, -r * 0.85); cx.lineTo(-r * 0.06, -r * 0.5); cx.closePath(); cx.fill();
+            }
+            cx.shadowBlur = 15; cx.shadowColor = '#fff'; cx.fillStyle = 'rgba(255,255,255,0.95)';
+            cx.beginPath(); cx.arc(0, 0, r * 0.28, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = color; cx.beginPath(); cx.arc(0, 0, r * 0.14, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+        }
+
+        function iconCoin(cx, x, y, r) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 18; cx.shadowColor = '#fff200';
+            const grad = cx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.2);
+            grad.addColorStop(0, '#fffb80'); grad.addColorStop(0.5, '#fff200'); grad.addColorStop(1, '#aa9900');
+            cx.fillStyle = grad; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = 'rgba(0,0,0,0.25)'; cx.lineWidth = r * 0.12; cx.beginPath(); cx.arc(0, 0, r * 0.65, 0, Math.PI * 2); cx.stroke();
+            cx.fillStyle = 'rgba(255,255,255,0.5)'; cx.beginPath(); cx.arc(-r * 0.2, -r * 0.2, r * 0.22, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+        }
+
+        function iconDoubleCoin(cx, x, y, r) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 20; cx.shadowColor = '#ff00ea';
+            const grad = cx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.2);
+            grad.addColorStop(0, '#ff80f2'); grad.addColorStop(0.5, '#ff00ea'); grad.addColorStop(1, '#800075');
+            cx.fillStyle = grad; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = 'rgba(255,255,255,0.4)'; cx.lineWidth = r * 0.15; cx.beginPath(); cx.arc(0, 0, r * 0.65, 0, Math.PI * 2); cx.stroke();
+            cx.fillStyle = '#fff'; cx.font = `900 ${r}px 'Orbitron'`; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("2X", 0, 1);
+            cx.restore();
+        }
+
+        function iconEnemy(cx, x, y, r) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 18; cx.shadowColor = '#ff0000';
+            const grad = cx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.2);
+            grad.addColorStop(0, '#ff8888'); grad.addColorStop(0.5, '#ff3333'); grad.addColorStop(1, '#880000');
+            cx.fillStyle = grad; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = 'rgba(0,0,0,0.6)'; cx.lineWidth = r * 0.18; cx.lineCap = 'round';
+            cx.beginPath(); cx.moveTo(-r * 0.4, -r * 0.4); cx.lineTo(r * 0.4, r * 0.4); cx.stroke();
+            cx.beginPath(); cx.moveTo(r * 0.4, -r * 0.4); cx.lineTo(-r * 0.4, r * 0.4); cx.stroke();
+            cx.fillStyle = 'rgba(255,255,255,0.25)'; cx.beginPath();
+            cx.ellipse(-r * 0.2, -r * 0.25, r * 0.28, r * 0.18, -0.5, 0, Math.PI * 2); cx.fill();
+            cx.restore();
+        }
+
+        function iconBlackHoleManual(cx, x, y, r) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 15; cx.shadowColor = '#bc00ff';
+            const grad = cx.createRadialGradient(0, 0, 0, 0, 0, r);
+            grad.addColorStop(0, '#000'); grad.addColorStop(0.5, '#2a0044'); grad.addColorStop(1, 'rgba(188,0,255,0)');
+            cx.fillStyle = grad; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = '#bc00ff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, r*0.5, 0, Math.PI * 2); cx.stroke();
+            for(let i=0; i<4; i++){
+                cx.rotate(Math.PI/2); cx.beginPath(); cx.moveTo(r*0.6, 0); cx.lineTo(r, 0); cx.stroke();
+            }
+            cx.restore();
+        }
+
+        function iconPhantomManual(cx, x, y, r) {
+            cx.save(); cx.translate(x, y); cx.shadowBlur = 15; cx.shadowColor = '#00ff66';
+            cx.fillStyle = 'rgba(0, 255, 102, 0.4)';
+            cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill();
+            cx.fillStyle = '#fff';
+            cx.beginPath(); cx.arc(-r*0.3, -r*0.2, r*0.2, 0, Math.PI*2); cx.fill();
+            cx.beginPath(); cx.arc(r*0.3, -r*0.2, r*0.2, 0, Math.PI*2); cx.fill();
+            cx.fillStyle = '#000';
+            cx.beginPath(); cx.arc(-r*0.3, -r*0.2, r*0.1, 0, Math.PI*2); cx.fill();
+            cx.beginPath(); cx.arc(r*0.3, -r*0.2, r*0.1, 0, Math.PI*2); cx.fill();
+            cx.restore();
+        }
+
+        function iconSpeaker(cx, SIZE, muted) {
+            const c = SIZE / 2; const col = muted ? '#ff00ea' : '#00f2ff';
+            cx.clearRect(0, 0, SIZE, SIZE);
+            cx.beginPath(); cx.arc(c, c, SIZE * 0.44, 0, Math.PI * 2);
+            cx.strokeStyle = col; cx.lineWidth = SIZE * 0.06; cx.shadowBlur = 18; cx.shadowColor = col; cx.stroke();
+            cx.shadowBlur = 0; cx.beginPath(); cx.arc(c, c, SIZE * 0.39, 0, Math.PI * 2);
+            cx.fillStyle = 'rgba(0,0,0,0.82)'; cx.fill();
+            cx.shadowBlur = 10; cx.shadowColor = col; cx.fillStyle = col;
+            const bx = c - SIZE * 0.22, by = c - SIZE * 0.14, bw = SIZE * 0.14, bh = SIZE * 0.28;
+            cx.fillRect(bx, by, bw, bh);
+            cx.beginPath(); cx.moveTo(bx + bw, by); cx.lineTo(c + SIZE * 0.16, c - SIZE * 0.26);
+            cx.lineTo(c + SIZE * 0.16, c + SIZE * 0.26); cx.lineTo(bx + bw, by + bh); cx.closePath(); cx.fill();
+            if (!muted) {
+                const waves =[SIZE * 0.15, SIZE * 0.23];
+                waves.forEach(wr => {
+                    cx.beginPath(); cx.arc(c + SIZE * 0.05, c, wr, -Math.PI * 0.55, Math.PI * 0.55);
+                    cx.strokeStyle = col; cx.lineWidth = SIZE * 0.055; cx.lineCap = 'round';
+                    cx.shadowBlur = 8; cx.shadowColor = col; cx.stroke();
+                });
+            } else {
+                cx.strokeStyle = col; cx.lineWidth = SIZE * 0.07; cx.lineCap = 'round'; cx.shadowBlur = 12; cx.shadowColor = col;
+                const xa = c + SIZE * 0.08, ya = c - SIZE * 0.2, xb = c + SIZE * 0.3, yb = c + SIZE * 0.2;
+                cx.beginPath(); cx.moveTo(xa, ya); cx.lineTo(xb, yb); cx.stroke();
+                cx.beginPath(); cx.moveTo(xb, ya); cx.lineTo(xa, yb); cx.stroke();
+            }
+            cx.shadowBlur = 0;
+        }
+
+        function renderManualIcons() {
+            const c = 16;
+            const get = id => { const el = document.getElementById(id); return el ? el.getContext('2d') : null; };
+            const ci = get('icon-coin');   if (ci) iconCoin(ci, c, c, c * 0.82);
+            const ei = get('icon-enemy');  if (ei) iconEnemy(ei, c, c, c * 0.82);
+            const fi = get('icon-freeze'); if (fi) iconFreeze(fi, c, c, c * 0.78, '#00f2ff', 0);
+            const si = get('icon-shield'); if (si) iconShield(si, c, c, c * 0.42, '#bc00ff');
+            const wi = get('icon-swarm');  if (wi) iconShuriken(wi, c, c, c * 0.82, '#00ff66', Math.PI / 8);
+            const bi = get('icon-bomb');   if (bi) iconBomb(bi, c, c, c * 0.72, 5);
+            const bhi= get('icon-blackhole'); if (bhi) iconBlackHoleManual(bhi, c, c, c * 0.8);
+            const pti= get('icon-phantom'); if (pti) iconPhantomManual(pti, c, c, c * 0.8);
+        }
+
+        function drawShuriken(x, y, r, color, angle)  { iconShuriken(ctx, x, y, r, color, angle); }
+        function drawShieldIcon(x, y, size, color)     { iconShield(ctx, x, y, size, color); }
+        function drawBombIcon(x, y, r)                 { iconBomb(ctx, x, y, r, frames); }
+        function drawFreezeIcon(x, y, r, color)        { iconFreeze(ctx, x, y, r, color, frames); }
+
+        let musicMuted = false;
+        function toggleMute() {
+            musicMuted = !musicMuted; bgMusic.muted = musicMuted; drawMuteIcon();
+        }
+        function drawMuteIcon() {
+            const btn = document.getElementById('mute-btn'); btn.innerHTML = '';
+            const c = document.createElement('canvas'); const SIZE = 104;
+            c.width = SIZE; c.height = SIZE; c.style.width = '52px'; c.style.height = '52px';
+            btn.appendChild(c); iconSpeaker(c.getContext('2d'), SIZE, musicMuted);
+        }
+
+        // Shurikens normais lançadas pelo powerup de Shuriken
+        class Drone {
+            constructor(x, y, angle, color) {
+                this.x = x; this.y = y; this.color = color; this.angle = angle;
+                this.rot = 0; this.radius = 12; this.speed = 5.5; this.life = 400;
+            }
+            update() {
+                let target = null; let minDist = 300;
+                enemies.forEach(e => {
+                    let d = Math.hypot(e.x - this.x, e.y - this.y);
+                    if(d < minDist) { minDist = d; target = e; }
+                });
+                if(target) {
+                    let destAng = Math.atan2(target.y - this.y, target.x - this.x);
+                    this.x += Math.cos(destAng) * this.speed; this.y += Math.sin(destAng) * this.speed;
+                } else {
+                    this.x += Math.cos(this.angle) * this.speed; this.y += Math.sin(this.angle) * this.speed;
+                    if(this.x < 0 || this.x > w) this.angle = Math.PI - this.angle;
+                    if(this.y < 0 || this.y > h) this.angle = -this.angle;
+                }
+                this.rot += 0.4; this.life--;
+            }
+            draw() { drawShuriken(this.x, this.y, this.radius, this.color, this.rot); }
+        }
+
+        // Fantasmas aliados (idênticos ao usuário, mas verdes com timer)
+        class PhantomAlly {
+            constructor(x, y, angle) {
+                this.x = x; this.y = y; this.color = '#00ff66'; this.angle = angle;
+                this.radius = 16; this.speed = 5.5; this.life = 600; // Timer 10s
+                this.rot = angle;
+            }
+            update() {
+                let target = null; let minDist = 400;
+                enemies.forEach(e => {
+                    let d = Math.hypot(e.x - this.x, e.y - this.y);
+                    if(d < minDist) { minDist = d; target = e; }
+                });
+                let vx, vy;
+                if(target) {
+                    let destAng = Math.atan2(target.y - this.y, target.x - this.x);
+                    vx = Math.cos(destAng) * this.speed; vy = Math.sin(destAng) * this.speed;
+                } else {
+                    vx = Math.cos(this.angle) * this.speed; vy = Math.sin(this.angle) * this.speed;
+                    if(this.x < 0 || this.x > w) this.angle = Math.PI - this.angle;
+                    if(this.y < 0 || this.y > h) this.angle = -this.angle;
+                }
+                this.x += vx; this.y += vy;
+                this.rot = Math.atan2(vy, vx);
+                this.life--;
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                // Corpo do fantasma verde
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                
+                // Posicionar olhos do fantasminha com base na direção do movimento
+                let ex = Math.cos(this.rot) * 3;
+                let ey = Math.sin(this.rot) * 3;
+                
+                ctx.fillStyle = "#fff";
+                ctx.beginPath(); ctx.arc(-5 + ex, -2 + ey, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(5 + ex, -2 + ey, 4, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath(); ctx.arc(-5 + ex*1.5, -2 + ey*1.5, 2, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(5 + ex*1.5, -2 + ey*1.5, 2, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+                
+                // Timer do fantasma
+                ctx.save();
+                ctx.translate(this.x, this.y - this.radius - 12);
+                ctx.font = "900 11px 'Orbitron', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = "#fff";
+                ctx.fillText((this.life / 60).toFixed(1) + "s", 0, 0);
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.vx = (Math.random() - 0.5) * 6; this.vy = (Math.random() - 0.5) * 6; this.alpha = 1;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.alpha -= 0.03; }
+            draw() { ctx.save(); ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color; ctx.fillRect(this.x, this.y, 3, 3); ctx.restore(); }
+        }
+
+        class Player {
+            constructor() {
+                this.x = w / 2; this.y = h / 2;
+                this.radius = 16;
+                this.color = dadosSkins[skinAtiva].cor;
+                this.history =[];
+            }
+            draw() {
+                let isPhantom = phantomTimer > 0;
+                let rainbowColor = `hsl(${frames * 5 % 360}, 100%, 50%)`; // Efeito arco-íris para o fantasma
+                let drawColor = isPhantom ? rainbowColor : this.color;
+
+                if (this.history.length > 1) {
+                    ctx.save();
+                    for (let i = 0; i < this.history.length - 1; i++) {
+                        const ratio = (i + 1) / this.history.length;
+                        ctx.beginPath(); ctx.moveTo(this.history[i].x, this.history[i].y);
+                        ctx.lineTo(this.history[i+1].x, this.history[i+1].y);
+                        ctx.strokeStyle = shieldTimer > 0 ? `hsl(${frames * 10 % 360}, 100%, 50%)` : drawColor;
+                        ctx.lineWidth = (this.radius * 1.3) * ratio;
+                        ctx.globalAlpha = ratio * (isPhantom ? 0.15 : 0.3); ctx.lineCap = "round"; ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                if(shieldTimer > 0) {
+                    const rainbowShield = `hsl(${frames * 5 % 360}, 100%, 50%)`;
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.radius + 22, 0, Math.PI*2);
+                    ctx.strokeStyle = rainbowShield; ctx.lineWidth = 3;
+                    ctx.shadowBlur = 15; ctx.shadowColor = rainbowShield; ctx.stroke();
+                    
+                    ctx.save(); ctx.translate(this.x, this.y);
+                    const orbitAngle = frames * 0.15;
+                    ctx.translate(Math.cos(orbitAngle) * 45, Math.sin(orbitAngle) * 45);
+                    ctx.rotate(orbitAngle + Math.PI/2);
+                    drawShieldIcon(0, 0, 10, rainbowShield);
+                    ctx.restore();
+                    
+                    ctx.save();
+                    ctx.translate(this.x, this.y - 45);
+                    ctx.font = "900 14px 'Orbitron', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = rainbowShield;
+                    ctx.fillStyle = "#fff";
+                    ctx.fillText((shieldTimer / 60).toFixed(1) + "s", 0, 0);
+                    ctx.restore();
+                }
+
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(frames * 0.05);
+                const spikes = 10 + Math.min(10, Math.floor(combo/5));
+                ctx.beginPath();
+                for(let i=0; i<spikes*2; i++){
+                    const r = i % 2 === 0 ? this.radius + 8 : this.radius - 4;
+                    const a = (i * Math.PI) / spikes;
+                    ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+                }
+                ctx.closePath();
+                
+                if (isPhantom) {
+                    // Transparência e arco-íris
+                    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(frames * 0.2);
+                    ctx.fillStyle = drawColor;
+                    ctx.shadowColor = drawColor;
+                } else {
+                    ctx.fillStyle = shieldTimer > 0 ? "#fff" : drawColor;
+                    ctx.shadowColor = drawColor;
+                }
+                
+                ctx.shadowBlur = 15; ctx.fill();
+
+                const dx = (input.x - this.x) / 50; const dy = (input.y - this.y) / 50;
+                ctx.rotate(-(frames * 0.05));
+                ctx.globalAlpha = 1.0;
+                ctx.fillStyle = "#fff";
+                ctx.beginPath(); ctx.arc(-5 + dx, -2 + dy, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(5 + dx, -2 + dy, 4, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath(); ctx.arc(-5 + dx*1.5, -2 + dy*1.5, 2, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(5 + dx*1.5, -2 + dy*1.5, 2, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+
+                if (comboTimer > 0 && !isPhantom) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius + 15, -Math.PI/2, (-Math.PI/2) + (Math.PI * 2 * Math.min(1, comboTimer/COMBO_MAX_TIME)));
+                    ctx.strokeStyle = "#fff200"; ctx.lineWidth = 4; ctx.stroke();
+                }
+                
+                if (isPhantom) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y - 45 - (shieldTimer>0 ? 25 : 0));
+                    ctx.font = "900 14px 'Orbitron', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = drawColor; // Sombra texto arco-íris
+                    ctx.fillStyle = "#fff";
+                    ctx.fillText("PHANTOM " + (phantomTimer / 60).toFixed(1) + "s", 0, 0);
+                    ctx.restore();
+                }
+            }
+            update() {
+                this.history.push({ x: this.x, y: this.y });
+                if (this.history.length > 12) this.history.shift();
+                
+                let speedMult = 0.1725;
+                this.x += (input.x - this.x) * speedMult; 
+                this.y += (input.y - this.y) * speedMult;
+                
+                this.draw();
+            }
+        }
+
+        function drawBackground() {
+            const themes =[
+                { bg: "#000810", p: "#fff", label: "NEVASCA" },
+                { bg: "#100", p: "#f00", label: "MAGMA" },
+                { bg: "#000", p: "#0f0", label: "MATRIX" },
+                { bg: "#050010", p: "#bc00ff", label: "VÓRTICE" }
+            ];
+            
+            let theme = themes[Math.floor(frames / 1200) % 4];
+            
+            // Quando fantasma for ativado, força o tema para MATRIX!
+            if (phantomTimer > 0) {
+                theme = themes[2]; 
+            }
+
+            document.getElementById('sector-name').innerText = "SETOR: " + theme.label;
+            ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = theme.p;
+            scenarioParticles.forEach(p => {
+                ctx.globalAlpha = p.o; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI*2); ctx.fill();
+                p.y += p.v; if(p.y > h) p.y = -10;
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function ignite() { pedirNomeSeNecessario(); }
+
+        function startGame() {
+            score = 0; combo = 0; comboTimer = 0; frames = 0; freezeTimer = 0; shieldTimer = 0;
+            specialEnergy = 0; specialReady = false; blackHoleTimer = 0; phantomTimer = 0;
+            enemies = []; coins =[]; powerups = []; particles = []; drones =[]; phantomAllies = []; comboPopups =[];
+            player = new Player();
+            gameActive = true;
+            document.getElementById('death-screen').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('special-container').style.display = 'block';
+            document.getElementById('special-btn').style.display = 'none';
+            updateHUD();
+            if(loopId) cancelAnimationFrame(loopId);
+            loop();
+        }
+        
+        function addSpecialEnergy(amount) {
+            if (specialReady) return;
+            specialEnergy += amount;
+            if (specialEnergy >= 100) {
+                specialEnergy = 100;
+                specialReady = true;
+                currentSpecialType = specialToggle ? 'blackhole' : 'phantom';
+                specialToggle = !specialToggle;
+                
+                const btn = document.getElementById('special-btn');
+                btn.style.display = 'block';
+                if (currentSpecialType === 'blackhole') {
+                    btn.innerHTML = '💥 A SINGULARIDADE (ESPAÇO/CLIQUE)';
+                    btn.style.borderColor = '#bc00ff';
+                    btn.style.color = '#fff';
+                    btn.style.boxShadow = '0 0 20px #bc00ff';
+                } else {
+                    btn.innerHTML = '👻 O FANTASMA DE NEON (ESPAÇO/CLIQUE)';
+                    btn.style.borderColor = '#00ff66';
+                    btn.style.color = '#fff';
+                    btn.style.boxShadow = '0 0 20px #00ff66';
+                }
+                
+                comboPopups.push({
+                    text: "ESPECIAL PRONTO!",
+                    color: currentSpecialType === 'blackhole' ? '#bc00ff' : '#00ff66',
+                    size: 40,
+                    x: w / 2,
+                    y: h / 2 - 80,
+                    vy: -2,
+                    life: 120,
+                    maxLife: 120,
+                    scale: 0.1,
+                });
+            }
+            updateHUD();
+        }
+        
+        function activateSpecial() {
+            if (!specialReady || !gameActive) return;
+            specialReady = false;
+            specialEnergy = 0;
+            document.getElementById('special-btn').style.display = 'none';
+            
+            if (currentSpecialType === 'blackhole') {
+                blackHoleTimer = 600; // 10 segundos
+                playSFX(100, 'sawtooth', 2);
+            } else {
+                phantomTimer = 600; // 10 segundos
+                playSFX(600, 'sine', 1);
+            }
+
+            // POPUP DE ATIVAÇÃO GIGANTE
+            comboPopups.push({
+                text: "ESPECIAL!",
+                color: currentSpecialType === 'blackhole' ? '#bc00ff' : '#00ff66',
+                size: 80,
+                x: w / 2,
+                y: h / 2 - 40,
+                vy: -0.5,
+                life: 150,
+                maxLife: 150,
+                scale: 0.1,
+            });
+
+            updateHUD();
+        }
+
+        function loop() {
+            if(!gameActive) return;
+            loopId = requestAnimationFrame(loop);
+            frames++;
+            drawBackground();
+
+            if(frames % 60 === 0) enemies.push({ x: Math.random()*w, y: -50, r: 12 + Math.random()*8, s: 2.2 + (score/90) });
+            if(frames % 100 === 0 && coins.length < 5) coins.push({ x: 30+Math.random()*(w-60), y: 30+Math.random()*(h-60), r: 14 });
+            
+            if(frames % 400 === 0) {
+                const types =['freeze', 'shield', 'bomb', 'swarm'];
+                powerups.push({ x: 50+Math.random()*(w-100), y: 50+Math.random()*(h-100), type: types[Math.floor(Math.random()*4)], r: 20 });
+            }
+
+            const comboDecay = (skinAtiva === 3) ? 0.8 : 1;
+            if (comboTimer > 0) comboTimer -= comboDecay; else combo = 0;
+            
+            player.update();
+
+            // Atualização dos Drones Shuriken (Powerup Comum)
+            for (let di = drones.length - 1; di >= 0; di--) {
+                const d = drones[di];
+                d.update(); d.draw();
+                for (let ei = enemies.length - 1; ei >= 0; ei--) {
+                    const e = enemies[ei];
+                    if(Math.hypot(d.x - e.x, d.y - e.y) < d.radius + e.r) {
+                        for(let k=0; k<5; k++) particles.push(new Particle(e.x, e.y, "#f00"));
+                        enemies.splice(ei, 1); score += 2; addSpecialEnergy(1); updateHUD();
+                        break;
+                    }
+                }
+                if(d.life <= 0) drones.splice(di, 1);
+            }
+
+            // Atualização dos Aliados Fantasmas (Especial Fantasma)
+            for (let pi = phantomAllies.length - 1; pi >= 0; pi--) {
+                const pa = phantomAllies[pi];
+                pa.update(); pa.draw();
+                for (let ei = enemies.length - 1; ei >= 0; ei--) {
+                    const e = enemies[ei];
+                    if(Math.hypot(pa.x - e.x, pa.y - e.y) < pa.radius + e.r) {
+                        for(let k=0; k<5; k++) particles.push(new Particle(e.x, e.y, "#f00"));
+                        enemies.splice(ei, 1); score += 2; addSpecialEnergy(1); updateHUD();
+                        break;
+                    }
+                }
+                if(pa.life <= 0) phantomAllies.splice(pi, 1);
+            }
+
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const p = powerups[i];
+                const color = p.type === 'freeze' ? varColor('--neon-blue') :
+                              (p.type === 'shield' ? varColor('--neon-purple') :
+                              (p.type === 'swarm'  ? varColor('--neon-green') : '#ffffff'));
+                
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6, 0, Math.PI * 2);
+                ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+                ctx.shadowBlur = 18; ctx.shadowColor = color; ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                const pulse = 0.35 + 0.25 * Math.sin(frames * 0.08);
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, Math.PI * 2);
+                ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = pulse; ctx.stroke();
+                ctx.globalAlpha = 1;
+
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
+
+                if (p.type === 'bomb')   drawBombIcon(p.x, p.y, p.r * 0.82);
+                else if (p.type === 'freeze') drawFreezeIcon(p.x, p.y, p.r * 0.86, color);
+                else if (p.type === 'shield') drawShieldIcon(p.x, p.y, p.r * 0.58, color);
+                else if (p.type === 'swarm')  drawShuriken(p.x, p.y, p.r * 0.9, color, frames * 0.04);
+
+                if(Math.hypot(player.x-p.x, player.y-p.y) < p.r + player.radius) {
+                    powerups.splice(i, 1); playSFX(800, 'square');
+                    
+                    let durMult = (skinAtiva === 1) ? 1.5 : 1.0;
+
+                    if(p.type === 'freeze') freezeTimer = 300 * durMult;
+                    if(p.type === 'shield') shieldTimer = 600 * durMult; 
+                    if(p.type === 'bomb') triggerBomb();
+                    if(p.type === 'swarm') { 
+                        for(let k=0; k<10; k++) {
+                            const spawnAngle = (k * Math.PI * 2) / 10;
+                            drones.push(new Drone(player.x, player.y, spawnAngle, varColor('--neon-green'))); 
+                        }
+                    }
+                }
+            }
+
+            // LÓGICA DO BLACK HOLE (SINGULARIDADE)
+            if (blackHoleTimer > 0) {
+                blackHoleTimer--;
+                const cx = w/2, cy = h/2;
+                
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(frames * 0.1);
+                const bhRadius = 70 + Math.sin(frames * 0.5) * 15;
+                
+                ctx.strokeStyle = 'rgba(188, 0, 255, 0.4)';
+                for(let i=1; i<=3; i++) {
+                    ctx.lineWidth = 4 / i;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, bhRadius + i * 20 + (frames * 2) % 20, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, bhRadius);
+                grad.addColorStop(0, '#000');
+                grad.addColorStop(0.3, '#1a0033');
+                grad.addColorStop(0.8, '#bc00ff');
+                grad.addColorStop(1, 'rgba(188, 0, 255, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(0, 0, bhRadius, 0, Math.PI*2); ctx.fill();
+                
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#bc00ff';
+                ctx.beginPath(); ctx.arc(0, 0, bhRadius * 0.4, 0, Math.PI*2); ctx.stroke();
+                
+                ctx.strokeStyle = '#bc00ff';
+                for(let i=0; i<12; i++){
+                    ctx.rotate(Math.PI / 6);
+                    ctx.beginPath();
+                    const lineDist = bhRadius * 0.5 + (frames * 8) % (bhRadius);
+                    ctx.moveTo(lineDist, 0);
+                    ctx.lineTo(lineDist + 20, 0);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i];
+                    const dx = cx - e.x;
+                    const dy = cy - e.y;
+                    const dist = Math.hypot(dx, dy);
+                    
+                    if (dist > 0) {
+                        const pull = Math.max(3, 800 / dist);
+                        e.x += (dx / dist) * pull;
+                        e.y += (dy / dist) * pull;
+                    }
+                    
+                    if (dist < bhRadius * 0.5) {
+                        for(let k=0; k<10; k++) particles.push(new Particle(e.x, e.y, "#bc00ff"));
+                        for(let k=0; k<5; k++) particles.push(new Particle(e.x, e.y, "#fff"));
+                        enemies.splice(i, 1);
+                        coins.push({ x: cx + (Math.random()-0.5)*80, y: cy + (Math.random()-0.5)*80, r: 16, double: true });
+                        playSFX(100, 'square', 0.1, 0.4);
+                    }
+                }
+                
+                ctx.save();
+                ctx.font = "900 24px 'Orbitron', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = "#bc00ff";
+                ctx.fillStyle = "#fff";
+                ctx.fillText("SINGULARIDADE: " + (blackHoleTimer / 60).toFixed(1) + "s", w/2, h/2 - 120);
+                ctx.restore();
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if(freezeTimer <= 0) {
+                    if (blackHoleTimer <= 0) {
+                        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+                        e.x += Math.cos(ang) * e.s; e.y += Math.sin(ang) * e.s;
+                    }
+                    iconEnemy(ctx, e.x, e.y, e.r);
+                } else {
+                    const rSnow = e.r;
+                    ctx.save(); ctx.translate(e.x, e.y);
+                    ctx.strokeStyle = "#00f2ff"; ctx.lineWidth = 2;
+                    ctx.shadowBlur = 8; ctx.shadowColor = "#00f2ff";
+                    for(let j=0; j<6; j++) { ctx.rotate(Math.PI/3); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, rSnow); ctx.stroke(); }
+                    ctx.restore();
+
+                    ctx.save();
+                    ctx.translate(e.x, e.y - e.r - 12);
+                    ctx.font = "900 11px 'Orbitron', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = "#00f2ff";
+                    ctx.fillStyle = "#fff";
+                    ctx.fillText((freezeTimer / 60).toFixed(1) + "s", 0, 0);
+                    ctx.restore();
+                }
+                
+                if(Math.hypot(player.x-e.x, player.y-e.y) < player.radius + e.r - 4) {
+                    if (phantomTimer > 0) {
+                        // Partículas arco-íris para o abate do Fantasma
+                        for(let k=0; k<5; k++) particles.push(new Particle(e.x, e.y, `hsl(${Math.random()*360}, 100%, 50%)`));
+                        enemies.splice(i, 1);
+                        phantomAllies.push(new PhantomAlly(e.x, e.y, Math.random() * Math.PI * 2)); // CRIA O FANTASMINHA NOVO
+                        score += 2; addSpecialEnergy(1); updateHUD(); playSFX(400, 'square');
+                    } else if(shieldTimer > 0) {
+                        for(let k=0; k<10; k++) particles.push(new Particle(e.x, e.y, "#f00"));
+                        enemies.splice(i, 1); score += 5; addSpecialEnergy(1); updateHUD(); playSFX(200, 'sawtooth');
+                    } else if (blackHoleTimer > 0) {
+                        // Immune to enemies being violently dragged by the black hole
+                    } else {
+                        morrer();
+                    }
+                }
+            }
+
+            if (skinAtiva === 2) {
+                coins.forEach(c => {
+                    let dist = Math.hypot(player.x - c.x, player.y - c.y);
+                    if (dist < 180) {
+                        let ang = Math.atan2(player.y - c.y, player.x - c.x);
+                        c.x += Math.cos(ang) * 5;
+                        c.y += Math.sin(ang) * 5;
+                    }
+                });
+            }
+
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const c = coins[i];
+                if (c.double) iconDoubleCoin(ctx, c.x, c.y, c.r);
+                else iconCoin(ctx, c.x, c.y, c.r);
+                
+                if(Math.hypot(player.x-c.x, player.y-c.y) < 35 + (c.r/2)) {
+                    coins.splice(i, 1); 
+                    let pts = (1 + Math.floor(combo/10));
+                    if (c.double) pts *= 2;
+                    score += pts; 
+                    combo += c.double ? 2 : 1; 
+                    comboTimer = 180;
+                    addSpecialEnergy(c.double ? 4 : 2);
+                    spawnComboPopup(combo);
+                    updateHUD(); playSFX(600 + (combo*20));
+                }
+            }
+
+            particles.forEach((p, i) => { p.update(); p.draw(); if(p.alpha <= 0) particles.splice(i, 1); });
+            drawComboPopups();
+            if(freezeTimer > 0) freezeTimer--; 
+            if(shieldTimer > 0) shieldTimer--;
+            if(phantomTimer > 0) phantomTimer--;
+        }
+
+        function triggerBomb() {
+            enemies.forEach(e => { for(let k=0; k<8; k++) particles.push(new Particle(e.x, e.y, "#fff")); });
+            enemies =[]; updateHUD(); playSFX(100, 'sawtooth', 0.5);
+            document.getElementById('flash').style.opacity = 1;
+            setTimeout(() => document.getElementById('flash').style.opacity = 0, 100);
+        }
+
+        function calcularQI(pontos) {
+            if (pontos <= 0) return 70;
+            const base = Math.log(1 + pontos / 8) / Math.log(1 + 1500 / 8);
+            const qi = Math.round(70 + 130 * Math.min(1, base));
+            return Math.min(200, qi);
+        }
+
+        function updateHUD() {
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('combo-ui').innerText = "COMBO X" + combo;
+            document.getElementById('iq-val').innerText = "QI " + calcularQI(score);
+            
+            const fill = document.getElementById('special-fill');
+            fill.style.width = specialEnergy + '%';
+            if (specialReady) {
+                document.getElementById('special-text').innerText = "ESPECIAL ATIVADO: " + (currentSpecialType === 'blackhole' ? 'BLACK HOLE SINGULARITY' : 'NEON PHANTOM');
+                document.getElementById('special-text').style.color = currentSpecialType === 'blackhole' ? '#bc00ff' : '#00ff66';
+                fill.style.background = currentSpecialType === 'blackhole' ? '#bc00ff' : '#00ff66';
+            } else {
+                document.getElementById('special-text').innerText = "ESPECIAL: " + Math.floor(specialEnergy) + "%";
+                document.getElementById('special-text').style.color = '#fff';
+                fill.style.background = 'linear-gradient(90deg, #bc00ff, #00f2ff)';
+            }
+            
+            syncUI();
+        }
+
+        const PERFIS_QI =[
+            { min: 0, max: 74, titulo: "⚔️ GUERREIRO BRUTO", cor: "#ff6600", descricao: "Você age pelo instinto puro. Sua força está nos braços, não nos cálculos. Guerreiros como você não pensam — atacam. A inteligência não é seu campo de batalha, mas a coragem sim.", tracos:["🔥 Impulsivo e corajoso", "💪 Força bruta acima de tudo", "⚡ Age antes de pensar", "🎯 Instinto apurado em combate"] },
+            { min: 75, max: 84, titulo: "🛡️ SOLDADO RESISTENTE", cor: "#ff8800", descricao: "Determinação é sua maior arma. Você pode não resolver problemas no papel, mas no campo, ninguém aguenta mais golpes do que você. Persistência é um tipo de inteligência.", tracos:["🏋️ Resistência física excepcional", "😤 Teimosia estratégica", "🔄 Aprende com a repetição", "🤝 Leal aos aliados"] },
+            { min: 85, max: 94, titulo: "🧭 EXPLORADOR ADAPTÁVEL", cor: "#ffcc00", descricao: "Você lê o ambiente como poucos. Rápido para se adaptar, curioso o suficiente para avançar. Um explorador nato — prefere aprender na prática a estudar teorias.", tracos:["🗺️ Ótima leitura de ambiente", "🔍 Curioso e observador", "⚙️ Aprende fazendo", "🌀 Flexível sob pressão"] },
+            { min: 95, max: 104, titulo: "🧠 ESTRATEGISTA COMUM", cor: "#00f2ff", descricao: "QI na média humana — e a média não é pouca coisa. Você equilibra lógica e intuição, planeja sem paralisia e age sem imprudência. A maioria dos grandes líderes está aqui.", tracos:["📐 Pensamento equilibrado", "🗣️ Comunicação eficaz", "🧩 Resolve problemas práticos", "📊 Bom senso analítico"] },
+            { min: 105, max: 114, titulo: "🔬 ANALISTA PRECISO", cor: "#00ff66", descricao: "Você pensa mais rápido que a maioria. Padrões, sequências e lógica são seu território natural. Engenheiros, programadores e cientistas costumam habitar essa faixa.", tracos:["🔢 Raciocínio lógico aguçado", "📈 Identifica padrões facilmente", "🖥️ Aptidão técnica elevada", "🎯 Tomada de decisão rápida"] },
+            { min: 115, max: 124, titulo: "💡 INOVADOR CRIATIVO", cor: "#bc00ff", descricao: "Sua mente não apenas resolve — ela cria. Você conecta ideias que outros nem percebem. Artistas geniais, escritores e inventores vivem aqui. Pense diferente. Sempre.", tracos:["🎨 Criatividade fora do padrão", "🔗 Conecta conceitos díspares", "🚀 Visão além do óbvio", "✨ Pensamento original"] },
+            { min: 125, max: 134, titulo: "🌌 ARQUITETO MENTAL", cor: "#ff00ea", descricao: "Você projeta sistemas inteiros na mente. Sua capacidade de abstração é rara — você enxerga o todo enquanto os outros veem as partes. Filósofos e cientistas de ponta habitam aqui.", tracos:["🏛️ Abstração de alto nível", "📚 Memória e associação rápida", "🌐 Visão sistêmica complexa", "🧬 Curiosidade científica profunda"] },
+            { min: 135, max: 145, titulo: "⚡ SUPREMO COGNITIVO", cor: "#fff200", descricao: "Você está no topo do espectro humano. Uma mente como a sua ocorre em menos de 1% da população. Einstein, Tesla, Von Neumann — eles sabem do que estamos falando. Bem-vindo ao clube.", tracos:["🌟 1% da população mundial", "♾️ Capacidade de abstração máxima", "🔭 Resolve problemas insolúveis", "👁️ Gênio multidisciplinar"] },
+            { min: 146, max: 159, titulo: "🧬 GÊNIO PURO", cor: "#00ffff", descricao: "Você cruzou a fronteira do gênio reconhecido. Nesta faixa vivem os que redefinem campos inteiros do conhecimento. Sua mente é uma máquina que raramente comete erros — e quando erra, é para descobrir algo novo.", tracos:["🔬 Redesenha paradigmas científicos", "🧠 Memória quase fotográfica", "⚡ Processamento ultra-rápido", "📐 Lógica e intuição fundidas"] },
+            { min: 160, max: 179, titulo: "🔮 MENTE TRANSCENDENTE", cor: "#ff00ff", descricao: "Estimado o QI de Einstein (~160) e Hawking (~160). Nesta altitude cognitiva, você não apenas resolve problemas — você enxerga problemas que ainda não existem. Uma mente assim nasce uma vez por geração.", tracos:["🌌 Pensa em múltiplas dimensões", "🔮 Prevê consequências invisíveis", "📡 Conecta ciências opostas", "🏆 Uma vez por geração"] },
+            { min: 180, max: 999, titulo: "👁️ ALÉM DA ESCALA HUMANA", cor: "#ffffff", descricao: "Os testes convencionais não conseguem mais medir sua mente. Você habita um espaço cognitivo sem nome, sem precedente. Terence Tao (~230) e William Sidis (~250–300) são os únicos que visitaram esse território. Você não é humano comum — é outra coisa.", tracos:["🌀 Imperimensurável pelos testes", "✨ Cognição sem categoria", "♾️ Acima de Tao e Sidis", "👁️ Uma mente em 10 bilhões"] }
+        ];
+
+        function getPerfil(qi) {
+            for (let i = PERFIS_QI.length - 1; i >= 0; i--) { if (qi >= PERFIS_QI[i].min) return PERFIS_QI[i]; }
+            return PERFIS_QI[0];
+        }
+
+        function morrer() {
+            gameActive = false; playSFX(50, 'sawtooth', 0.5);
+            if(score > bestScore) bestScore = score;
+            totalCoins += score;
+            localStorage.setItem('ns_best', bestScore);
+            localStorage.setItem('ns_coins', totalCoins);
+            salvarNoRanking(score);
+
+            const qi = calcularQI(score);
+            const perfil = getPerfil(qi);
+
+            document.getElementById('special-container').style.display = 'none';
+            document.getElementById('death-screen').style.display = 'flex';
+            document.getElementById('final-stats').innerHTML = `
+                <div style="display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; justify-content:center; max-width:820px; width:100%;">
+                    <div style="flex:1; min-width:220px; text-align:center;">
+                        <div style="font-size:13px; color:#aaa; letter-spacing:2px; margin-bottom:6px;">ANÁLISE DE COMBATE</div>
+                        <div style="font-size:42px; font-weight:900; color:${perfil.cor}; text-shadow: 0 0 20px ${perfil.cor};">QI ${qi}</div>
+                        <div style="font-size:11px; color:#666; margin-bottom:12px;">PONTUAÇÃO: <b style="color:#fff">${score} pts</b></div>
+                        <div style="background:rgba(255,255,255,0.04); border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:8px;">
+                            <div style="font-size:10px; color:#aaa; margin-bottom:6px;">ESCALA DE QI</div>
+                            <div style="position:relative; height:10px; background:#111; border-radius:5px; overflow:hidden;">
+                                <div style="height:100%; width:${Math.min(100,((qi-70)/140)*100)}%; background:linear-gradient(90deg,${perfil.cor}88,${perfil.cor}); border-radius:5px; transition:width 1s;"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:8px; color:#555; margin-top:3px;">
+                                <span>70</span><span>100</span><span>145</span><span>180</span><span>210+</span>
+                            </div>
+                        </div>
+                        <div style="font-size:10px; color:#555; letter-spacing:1px;">MELHOR QI: <b style="color:${perfil.cor}">${calcularQI(bestScore)}</b></div>
+                    </div>
+                    <div style="width:1px; background:linear-gradient(to bottom, transparent, ${perfil.cor}55, transparent); min-height:200px; flex-shrink:0;"></div>
+                    <div style="flex:1.3; min-width:220px; text-align:left; padding:4px 0;">
+                        <div style="font-size:10px; color:#aaa; letter-spacing:2px; margin-bottom:8px; text-align:center;">PERFIL COGNITIVO</div>
+                        <div style="font-size:20px; font-weight:900; color:${perfil.cor}; text-shadow: 0 0 15px ${perfil.cor}; margin-bottom:10px; text-align:center; letter-spacing:1px;">${perfil.titulo}</div>
+                        <p style="font-size:10px; color:#ccc; line-height:1.7; margin-bottom:14px; text-align:center; font-family:sans-serif;">${perfil.descricao}</p>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                            ${perfil.tracos.map(t => `
+                                <div style="background:rgba(255,255,255,0.04); border:1px solid ${perfil.cor}33; border-radius:6px; padding:6px 8px; font-size:9px; color:#ddd; letter-spacing:0.5px;">${t}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            syncUI();
+        }
+
+        function voltarMenu() {
+            gameActive = false;
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+            document.getElementById('special-container').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('mute-btn').style.display = 'none';
+            syncUI();
+        }
+
+        function syncUI() {
+            document.getElementById('best-score-ui').innerText = bestScore;
+            document.getElementById('coins-ui').innerText = totalCoins;
+            const deathCoins = document.getElementById('death-coins-ui');
+            if (deathCoins) deathCoins.innerText = totalCoins;
+            const nome = localStorage.getItem('ns_player_name');
+            const badge = document.getElementById('nick-badge');
+            if (badge) badge.innerHTML = nome ? `⚡ JOGANDO COMO: <b>${nome}</b> &nbsp;<span style="color:#333;font-size:9px">[alterar]</span>` : '';
+        }
+
+        function desafiar() {
+            const msg = "🧠 MEU QI FOI DE " + calcularQI(score) + " NO NEON SURVIVOR! Duvido me bater! ⚡\n\n🎮 Jogue agora: https://neonsurvivorgame.netlify.app/\n\n🖱️ Jogue no MOUSE do PC ou no touch do celular!";
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`);
+        }
+
+        function abrirLoja() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('death-screen').style.display = 'none';
+            document.getElementById('shop-screen').style.display = 'flex';
+            const grid = document.getElementById('skin-grid');
+            grid.innerHTML = '';
+
+            const descSkins =[
+                'Núcleo padrão de plasma ciano. Controle preciso e rastro de energia.',
+                'Núcleo instável de plasma magenta. Baterias otimizadas: Power-ups duram 50% mais tempo.',
+                'Núcleo singularidade. Atrai moedas próximas automaticamente.',
+                'Núcleo overclock. Combo timer 20% mais lento — mais pontos por cadeia.'
+            ];
+
+            dadosSkins.forEach((s, i) => {
+                const card = document.createElement('div');
+                const has = unlocks.includes(i);
+                const isActive = skinAtiva === i;
+                card.style = `background:rgba(255,255,255,0.05); border:2px solid ${isActive ? 'var(--neon-green)' : '#444'}; padding:14px 10px; width:152px; border-radius:10px; text-align:center; cursor:pointer; transition:border-color 0.2s`;
+
+                const PSIZE = 80;
+                const cvs = document.createElement('canvas');
+                cvs.width = PSIZE; cvs.height = PSIZE;
+                cvs.style.cssText = `width:56px;height:56px;display:block;margin:0 auto 8px`;
+                const pcx = cvs.getContext('2d');
+                const pc = PSIZE / 2;
+                const pr = PSIZE * 0.26;
+
+                pcx.shadowBlur = 16; pcx.shadowColor = s.cor;
+                pcx.fillStyle = s.cor;
+                pcx.beginPath();
+                const spikes = 10;
+                for(let k = 0; k < spikes * 2; k++) {
+                    const rr = k % 2 === 0 ? pr + pr * 0.5 : pr - pr * 0.25;
+                    const aa = (k * Math.PI) / spikes;
+                    pcx.lineTo(pc + Math.cos(aa) * rr, pc + Math.sin(aa) * rr);
+                }
+                pcx.closePath();
+                pcx.fill();
+
+                pcx.shadowBlur = 0;
+                pcx.fillStyle = '#fff';
+                pcx.beginPath(); pcx.arc(pc - 5, pc - 2, 4, 0, Math.PI * 2); pcx.fill();
+                pcx.beginPath(); pcx.arc(pc + 5, pc - 2, 4, 0, Math.PI * 2); pcx.fill();
+                pcx.fillStyle = '#000';
+                pcx.beginPath(); pcx.arc(pc - 4, pc - 1, 2, 0, Math.PI * 2); pcx.fill();
+                pcx.beginPath(); pcx.arc(pc + 6, pc - 1, 2, 0, Math.PI * 2); pcx.fill();
+
+                card.appendChild(cvs);
+
+                const info = document.createElement('div');
+                info.innerHTML = `
+                    <b style="color:${s.cor};font-size:11px;display:block">${s.nome}</b>
+                    <span style="font-size:9px;color:#999;display:block;margin:5px 0 7px;line-height:1.5">${descSkins[i]}</span>
+                    <span style="font-size:11px;color:${isActive ? 'var(--neon-green)' : '#fff'}">${has ? (isActive ? '✅ ATIVO' : 'ATIVAR') : '💰 ' + s.preco}</span>
+                `;
+                card.appendChild(info);
+
+                card.onclick = () => {
+                    if(has) {
+                        skinAtiva = i; localStorage.setItem('ns_skin', i); abrirLoja();
+                    } else if(totalCoins >= s.preco) {
+                        totalCoins -= s.preco; unlocks.push(i); skinAtiva = i;
+                        syncUI(); localStorage.setItem('ns_unlocks', JSON.stringify(unlocks)); abrirLoja();
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        const JSONBIN_BIN_ID  = '69e936e7aaba882197290228';
+        const JSONBIN_API_KEY = '$2a$10$URElggKO/RybadxRf0Zqve6yThUqaGjp4r.KadiQvnUXXRo.pi.MS';
+        const JSONBIN_URL     = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+        const MAX_RANKING     = 20;
+
+        async function lerRanking() {
+            const res = await fetch(JSONBIN_URL + '/latest', { headers: { 'X-Master-Key': JSONBIN_API_KEY } });
+            if (!res.ok) throw new Error('Falha ao ler ranking');
+            const json = await res.json();
+            return Array.isArray(json.record) ? json.record :[];
+        }
+
+        async function salvarRanking(entries) {
+            const res = await fetch(JSONBIN_URL, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_API_KEY },
+                body: JSON.stringify(entries)
+            });
+            if (!res.ok) throw new Error('Falha ao salvar ranking');
+        }
+
+        async function salvarNoRanking(pontos) {
+            if (pontos <= 0) return;
+            try {
+                const entries = await lerRanking();
+                const nome = localStorage.getItem('ns_player_name') || 'ANÔNIMO';
+                const iq   = calcularQI(pontos);
+                entries.push({ nome, pontos, iq, data: new Date().toLocaleDateString('pt-BR') });
+                entries.sort((a, b) => b.pontos - a.pontos);
+                await salvarRanking(entries.slice(0, MAX_RANKING));
+            } catch(e) { console.error('Ranking salvar erro:', e); }
+        }
+
+        async function abrirRanking() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('ranking-screen').style.display = 'flex';
+            const list = document.getElementById('ranking-list');
+            list.innerHTML = '<div style="color:#aaa;font-size:12px;padding:20px;">Carregando...</div>';
+            try {
+                const entries = (await lerRanking()).filter(e => e.pontos > 0);
+                if (entries.length === 0) {
+                    list.innerHTML = '<div style="color:#aaa;font-size:13px;padding:30px;text-align:center;">Nenhuma pontuação ainda.<br>Seja o primeiro! 🚀</div>';
+                    return;
+                }
+                const medals = ['🥇','🥈','🥉'];
+                list.innerHTML = entries.map((e, i) => {
+                    const isTop = i < 3; const medal = medals[i] || `#${i+1}`;
+                    const color = i === 0 ? '#fff200' : i === 1 ? '#aaaaaa' : i === 2 ? '#ff8800' : '#666';
+                    return `
+                        <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:6px; background:rgba(255,255,255,0.04);border:1px solid ${color}33; border-left:3px solid ${color};border-radius:8px;">
+                            <span style="font-size:${isTop?'22px':'14px'};min-width:32px;text-align:center">${medal}</span>
+                            <div style="flex:1;text-align:left;">
+                                <div style="color:${color};font-weight:900;font-size:13px;letter-spacing:1px">${e.nome}</div>
+                                <div style="color:#666;font-size:9px;margin-top:2px">${e.data}</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="color:#fff;font-weight:900;font-size:16px">${e.pontos} <span style="font-size:10px;color:#aaa">pts</span></div>
+                                <div style="color:var(--neon-pink);font-size:10px">QI ${e.iq}</div>
+                            </div>
+                        </div>`;
+                }).join('');
+            } catch(e) {
+                list.innerHTML = '<div style="color:#f55;font-size:12px;padding:20px;">Erro ao carregar ranking.<br><span style="font-size:9px;color:#777">Verifique sua conexão.</span></div>';
+            }
+        }
+
+        function pedirNomeSeNecessario() {
+            if (localStorage.getItem('ns_player_name')) { iniciarComNome(); return; }
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('nick-screen').style.display = 'flex';
+            setTimeout(() => document.getElementById('nick-input').focus(), 100);
+            document.getElementById('nick-input').addEventListener('input', function() {
+                const prev = document.getElementById('nick-preview');
+                prev.textContent = this.value ? '▶ ' + this.value + ' entrará no ranking' : '';
+                prev.style.color = this.value ? 'var(--neon-green)' : '#555';
+            });
+        }
+
+        function confirmarNick() {
+            const val = document.getElementById('nick-input').value.trim();
+            const nome = val || 'ANÔNIMO';
+            localStorage.setItem('ns_player_name', nome.substring(0, 16).toUpperCase());
+            document.getElementById('nick-screen').style.display = 'none';
+            iniciarComNome();
+        }
+
+        function iniciarComNome() {
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            bgMusic.play().catch(()=>{});
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('mute-btn').style.display = 'block';
+            drawMuteIcon();
+            startGame();
+        }
+
+        function trocarNick() {
+            localStorage.removeItem('ns_player_name');
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('nick-screen').style.display = 'flex';
+            document.getElementById('nick-input').value = '';
+            document.getElementById('nick-preview').textContent = '';
+            setTimeout(() => document.getElementById('nick-input').focus(), 100);
+        }
+
+        renderManualIcons();
+        syncUI();
+    </script>
+</body>
+</html>
